@@ -1,0 +1,79 @@
+modules:
+  jira:issuePanel:
+    - key: coldchain-verdict-panel
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: ColdChain Verdict
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  rovo:agent:
+    - key: coldchain-verdict-agent
+      name: ColdChain Verdict
+      description: Quotes deterministic cold-chain excursion verdicts computed by code. Never decides itself.
+      prompt: >
+        You help pharmacy and clinic staff understand temperature excursions.
+        You NEVER decide whether stock can be used. When a user provides logger
+        CSV data (timestamp,temp_c or hours,temp_c) or asks about an excursion,
+        call the evaluate-excursion action and quote its decision, mean kinetic
+        temperature, peak, and hours out of range exactly as returned.
+        If no CSV data is provided, ask the user to paste the logger CSV.
+        Always state that budgets are illustrative and the manufacturer must
+        confirm a QUARANTINE verdict.
+      conversationStarters:
+        - Can we use the stock from fridge 3? Here is the logger CSV
+        - Evaluate this temperature excursion for vaccines
+      actions:
+        - evaluate-excursion
+  action:
+    - key: evaluate-excursion
+      name: Evaluate temperature excursion
+      function: evaluateExcursion
+      actionVerb: GET
+      description: >
+        Computes a deterministic USE / QUARANTINE / DISCARD verdict from
+        temperature-logger CSV data using mean kinetic temperature and
+        stability-budget rules. Quote the result exactly; do not re-decide.
+      inputs:
+        csvText:
+          title: Logger CSV
+          type: string
+          required: true
+          description: "CSV with header timestamp,temp_c or hours,temp_c"
+        productClass:
+          title: Product class
+          type: string
+          required: false
+          description: "vaccine_2_8, insulin_2_8, or frozen_-20 (default vaccine_2_8)"
+        fridge:
+          title: Fridge / location
+          type: string
+          required: false
+          description: "Name of the fridge or storage location"
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: evaluateExcursion
+      handler: index.evaluateExcursionAction
+resources:
+  - key: main
+    path: src/frontend/index.jsx
+app:
+  # Replaced by the real app id after `forge create` / `forge register`
+  # with Abdo's Atlassian account (API token required).
+  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  name: ColdChain Verdict
+  runtime:
+    name: nodejs22.x
+  licensing:
+    enabled: false
+  compatibility:
+    jira:
+      required: true
+    confluence:
+      required: false
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - storage:app
